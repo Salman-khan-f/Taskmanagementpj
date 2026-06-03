@@ -1,4 +1,4 @@
-<div class="page">
+<div class="page" [class.page--wide]="isWideView()">
   <header class="page-header">
     <div>
       <h1>Tasks</h1>
@@ -79,37 +79,230 @@
     <div class="alert alert-error">{{ error() }}</div>
   }
 
+  @if (!loading()) {
+    <nav class="view-toolbar card" aria-label="Task view mode">
+      @for (mode of viewModes; track mode.id) {
+        <button
+          type="button"
+          class="view-btn"
+          [class.view-btn--active]="viewMode() === mode.id"
+          [attr.aria-pressed]="viewMode() === mode.id"
+          (click)="setViewMode(mode.id)"
+        >
+          <span class="view-btn__icon" aria-hidden="true">{{ mode.icon }}</span>
+          {{ mode.label }}
+        </button>
+      }
+    </nav>
+  }
+
   @if (loading()) {
     <p class="loading">Loading tasks…</p>
-  } @else if (tasks().length === 0) {
-    <div class="empty card">
-      <p>No tasks found.</p>
-      <a routerLink="/tasks/new" class="btn btn-primary">Create your first task</a>
-    </div>
   } @else {
-    <div class="task-grid">
-      @for (task of tasks(); track task.id) {
-        <article class="task-card card">
-          <div class="task-card-header">
-            <a [routerLink]="['/tasks', task.id]" class="task-title">{{ task.title }}</a>
-            <span class="badge badge-status-{{ task.status }}">{{ statusLabel(task.status) }}</span>
-          </div>
-          @if (task.description) {
-            <p class="task-desc">{{ task.description }}</p>
-          }
-          <div class="task-meta">
-            <span class="badge badge-priority-{{ task.priority }}">{{ priorityLabel(task.priority) }}</span>
-            @if (task.project_name) {
-              <span class="meta-item">{{ task.project_name }}</span>
+    @switch (viewMode()) {
+      @case ('list') {
+        @if (tasks().length === 0) {
+          <ng-container *ngTemplateOutlet="emptyState"></ng-container>
+        } @else {
+          <div class="task-list-view">
+            @for (task of tasks(); track task.id) {
+              <article class="task-row card">
+                <div class="task-row__main">
+                  <a [routerLink]="['/tasks', task.id]" class="task-title">{{ task.title }}</a>
+                  @if (task.description) {
+                    <p class="task-desc">{{ task.description }}</p>
+                  }
+                </div>
+                <div class="task-row__meta">
+                  <span class="badge badge-status-{{ task.status }}">{{ statusLabel(task.status) }}</span>
+                  <span class="badge badge-priority-{{ task.priority }}">{{ priorityLabel(task.priority) }}</span>
+                  @if (task.project_name) {
+                    <span class="meta-item">{{ task.project_name }}</span>
+                  }
+                  <span class="meta-item">Due: {{ formatDate(task.due_date) }}</span>
+                </div>
+                <div class="task-row__actions">
+                  <a [routerLink]="['/tasks', task.id, 'edit']" class="btn btn-ghost btn-sm">Edit</a>
+                  <button type="button" class="btn btn-danger btn-sm" (click)="deleteTask(task, $event)">
+                    Delete
+                  </button>
+                </div>
+              </article>
             }
-            <span class="meta-item">Due: {{ formatDate(task.due_date) }}</span>
           </div>
-          <div class="task-actions">
-            <a [routerLink]="['/tasks', task.id, 'edit']" class="btn btn-ghost btn-sm">Edit</a>
-            <button type="button" class="btn btn-danger btn-sm" (click)="deleteTask(task)">Delete</button>
-          </div>
-        </article>
+        }
       }
-    </div>
+
+      @case ('table') {
+        @if (tasks().length === 0) {
+          <ng-container *ngTemplateOutlet="emptyState"></ng-container>
+        } @else {
+          <div class="table-wrap card">
+            <table class="task-table">
+              <thead>
+                <tr>
+                  <th>Title</th>
+                  <th>Status</th>
+                  <th>Priority</th>
+                  <th>Project</th>
+                  <th>Due date</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (task of tasks(); track task.id) {
+                  <tr>
+                    <td>
+                      <a [routerLink]="['/tasks', task.id]" class="task-title">{{ task.title }}</a>
+                    </td>
+                    <td>
+                      <span class="badge badge-status-{{ task.status }}">{{ statusLabel(task.status) }}</span>
+                    </td>
+                    <td>
+                      <span class="badge badge-priority-{{ task.priority }}">{{ priorityLabel(task.priority) }}</span>
+                    </td>
+                    <td>{{ task.project_name || '—' }}</td>
+                    <td>{{ formatDate(task.due_date) }}</td>
+                    <td class="task-table__actions">
+                      <a [routerLink]="['/tasks', task.id, 'edit']" class="btn btn-ghost btn-sm">Edit</a>
+                      <button type="button" class="btn btn-danger btn-sm" (click)="deleteTask(task, $event)">
+                        Delete
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      }
+
+      @case ('board') {
+        <div class="board-view">
+          @for (col of boardColumns; track col.status) {
+            <div class="board-column card">
+              <header class="board-column__header">
+                <h3>{{ col.title }}</h3>
+                <span class="board-column__count">{{ tasksByStatus(col.status).length }}</span>
+              </header>
+              <div class="board-column__body">
+                @for (task of tasksByStatus(col.status); track task.id) {
+                  <article class="board-card">
+                    <a [routerLink]="['/tasks', task.id]" class="task-title">{{ task.title }}</a>
+                    @if (task.description) {
+                      <p class="task-desc">{{ task.description }}</p>
+                    }
+                    <div class="task-meta">
+                      <span class="badge badge-priority-{{ task.priority }}">{{ priorityLabel(task.priority) }}</span>
+                      @if (task.project_name) {
+                        <span class="meta-item">{{ task.project_name }}</span>
+                      }
+                    </div>
+                    <div class="task-actions">
+                      <a [routerLink]="['/tasks', task.id, 'edit']" class="btn btn-ghost btn-sm">Edit</a>
+                      <button type="button" class="btn btn-danger btn-sm" (click)="deleteTask(task, $event)">
+                        Delete
+                      </button>
+                    </div>
+                  </article>
+                } @empty {
+                  <p class="board-column__empty">No tasks</p>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      }
+
+      @case ('calendar') {
+        <div class="calendar-view card">
+          <header class="calendar-nav">
+            <button type="button" class="btn btn-ghost btn-sm" (click)="prevMonth()">← Prev</button>
+            <h3>{{ calendarTitle() }}</h3>
+            <div class="calendar-nav__right">
+              <button type="button" class="btn btn-ghost btn-sm" (click)="goToToday()">Today</button>
+              <button type="button" class="btn btn-ghost btn-sm" (click)="nextMonth()">Next →</button>
+            </div>
+          </header>
+          <div class="calendar-grid">
+            @for (label of weekdayLabels; track label) {
+              <div class="calendar-weekday">{{ label }}</div>
+            }
+            @for (day of calendarDays(); track day.key) {
+              <div
+                class="calendar-cell"
+                [class.calendar-cell--muted]="!day.inMonth"
+                [class.calendar-cell--today]="day.isToday"
+              >
+                <span class="calendar-cell__num">{{ day.date.getDate() }}</span>
+                <div class="calendar-cell__tasks">
+                  @for (task of tasksForDay(day); track task.id) {
+                    <a
+                      [routerLink]="['/tasks', task.id]"
+                      class="calendar-task badge-status-{{ task.status }}"
+                      [title]="task.title"
+                    >
+                      {{ task.title }}
+                    </a>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+        @if (tasksWithoutDueDate().length > 0) {
+          <section class="undated-tasks card">
+            <h3>No due date</h3>
+            <ul>
+              @for (task of tasksWithoutDueDate(); track task.id) {
+                <li>
+                  <a [routerLink]="['/tasks', task.id]">{{ task.title }}</a>
+                  <span class="badge badge-status-{{ task.status }}">{{ statusLabel(task.status) }}</span>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+      }
+
+      @case ('gantt') {
+        @if (tasks().length === 0) {
+          <ng-container *ngTemplateOutlet="emptyState"></ng-container>
+        } @else {
+          <div class="gantt-view card">
+            <p class="gantt-hint">Bars span from created date to due date (or 1 day if no due date).</p>
+            <div class="gantt-scale">
+              @for (label of ganttRangeLabels(); track label) {
+                <span>{{ label }}</span>
+              }
+            </div>
+            <div class="gantt-rows">
+              @for (bar of ganttBars(); track bar.task.id) {
+                <div class="gantt-row">
+                  <a [routerLink]="['/tasks', bar.task.id]" class="gantt-row__label">{{ bar.task.title }}</a>
+                  <div class="gantt-row__track">
+                    <div
+                      class="gantt-bar badge-status-{{ bar.task.status }}"
+                      [style.left.%]="bar.left"
+                      [style.width.%]="bar.width"
+                      [title]="bar.label"
+                    >
+                      <span class="gantt-bar__text">{{ bar.label }}</span>
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        }
+      }
+    }
   }
 </div>
+
+<ng-template #emptyState>
+  <div class="empty card">
+    <p>No tasks found.</p>
+    <a routerLink="/tasks/new" class="btn btn-primary">Create your first task</a>
+  </div>
+</ng-template>

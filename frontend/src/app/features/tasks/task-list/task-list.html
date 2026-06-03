@@ -1,0 +1,115 @@
+<div class="page">
+  <header class="page-header">
+    <div>
+      <h1>Tasks</h1>
+      <p class="subtitle">Track and organize your work.</p>
+    </div>
+    <a routerLink="/tasks/new" class="btn btn-primary">New task</a>
+  </header>
+
+  <section class="filters card">
+    <div class="filter-row">
+      <label>
+        Status
+        <select [(ngModel)]="filterStatus" (change)="applyFilters()">
+          <option value="">All</option>
+          <option value="todo">To Do</option>
+          <option value="in_progress">In Progress</option>
+          <option value="done">Done</option>
+        </select>
+      </label>
+      <label>
+        Priority
+        <select [(ngModel)]="filterPriority" (change)="applyFilters()">
+          <option value="">All</option>
+          <option value="low">Low</option>
+          <option value="medium">Medium</option>
+          <option value="high">High</option>
+        </select>
+      </label>
+      <label>
+        Project
+        <select [(ngModel)]="filterProject" (change)="applyFilters()">
+          <option value="">All</option>
+          @for (p of projects(); track p.id) {
+            <option [value]="p.id">{{ p.name }}</option>
+          }
+        </select>
+      </label>
+      <label class="search-field">
+        Search
+        <input
+          type="search"
+          [(ngModel)]="searchQuery"
+          placeholder="Title or description…"
+          (keyup.enter)="applyFilters()"
+        />
+      </label>
+      <div class="filter-actions">
+        <button type="button" class="btn btn-secondary" (click)="applyFilters()">Apply</button>
+        <button type="button" class="btn btn-ghost" (click)="clearFilters()">Clear</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="projects card">
+    <div class="section-header">
+      <h2>Projects</h2>
+      <button type="button" class="btn btn-ghost btn-sm" (click)="showProjectForm = !showProjectForm">
+        {{ showProjectForm ? 'Cancel' : '+ Add project' }}
+      </button>
+    </div>
+    @if (showProjectForm) {
+      <div class="project-form">
+        <input type="text" [(ngModel)]="newProjectName" placeholder="Project name" />
+        <button type="button" class="btn btn-secondary btn-sm" (click)="createProject()">Save</button>
+      </div>
+    }
+    <div class="project-tags">
+      @for (p of projects(); track p.id) {
+        <span class="project-tag">{{ p.name }}</span>
+      }
+      @if (projects().length === 0) {
+        <span class="text-muted">No projects yet.</span>
+      }
+    </div>
+  </section>
+
+  @if (error()) {
+    <div class="alert alert-error">{{ error() }}</div>
+  }
+
+  @if (loading()) {
+    <p class="loading">Loading tasks…</p>
+  } @else if (tasks().length === 0) {
+    <div class="empty card">
+      <p>No tasks found.</p>
+      <a routerLink="/tasks/new" class="btn btn-primary">Create your first task</a>
+    </div>
+  } @else {
+    <div class="task-grid">
+      @for (task of tasks(); track task.id) {
+        <article class="task-card card">
+          <div class="task-card-header">
+            <a [routerLink]="['/tasks', task.id]" class="task-title">{{ task.title }}</a>
+            <span class="badge badge-status-{{ task.status }}">{{ statusLabel(task.status) }}</span>
+          </div>
+          @if (task.description) {
+            <p class="task-desc">{{ task.description }}</p>
+          }
+          <div class="task-meta">
+            <span class="badge badge-priority-{{ task.priority }}">{{ priorityLabel(task.priority) }}</span>
+            @if (task.project_name) {
+              <span class="meta-item">{{ task.project_name }}</span>
+            }
+            <span class="meta-item">Due: {{ formatDate(task.due_date) }}</span>
+          </div>
+          <div class="task-actions">
+            <a [routerLink]="['/tasks', task.id, 'edit']" class="btn btn-ghost btn-sm">Edit</a>
+            <button type="button" class="btn btn-danger btn-sm" (click)="deleteTask(task)">Delete</button>
+          </div>
+        </article>
+      }
+    </div>
+  }
+</div>

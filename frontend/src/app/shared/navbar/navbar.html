@@ -1,0 +1,12 @@
+<nav class="navbar">
+  <a routerLink="/tasks" class="brand">Task Manager</a>
+  <div class="nav-links">
+    @if (auth.isLoggedIn()) {
+      <a routerLink="/tasks" routerLinkActive="active">Tasks</a>
+      <button type="button" class="btn btn-ghost" (click)="logout()">Logout</button>
+    } @else {
+      <a routerLink="/login" routerLinkActive="active">Login</a>
+      <a routerLink="/register" routerLinkActive="active">Register</a>
+    }
+  </div>
+</nav>

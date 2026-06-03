@@ -1,0 +1,50 @@
+<div class="page">
+  <a routerLink="/tasks" class="back-link">← Back to tasks</a>
+
+  @if (loading()) {
+    <p class="loading">Loading…</p>
+  } @else if (error()) {
+    <div class="alert alert-error">{{ error() }}</div>
+  } @else if (task(); as t) {
+    <header class="detail-header">
+      <h1>{{ t.title }}</h1>
+      <div class="badges">
+        <span class="badge badge-status-{{ t.status }}">{{ statusLabel(t.status) }}</span>
+        <span class="badge badge-priority-{{ t.priority }}">{{ priorityLabel(t.priority) }}</span>
+      </div>
+    </header>
+
+    <div class="card detail-card">
+      @if (t.description) {
+        <section>
+          <h2>Description</h2>
+          <p>{{ t.description }}</p>
+        </section>
+      }
+
+      <section class="meta-grid">
+        <div>
+          <span class="label">Project</span>
+          <span>{{ t.project_name ?? 'Inbox' }}</span>
+        </div>
+        <div>
+          <span class="label">Due date</span>
+          <span>{{ formatDate(t.due_date) }}</span>
+        </div>
+        <div>
+          <span class="label">Created</span>
+          <span>{{ formatDateTime(t.created_at) }}</span>
+        </div>
+        <div>
+          <span class="label">Updated</span>
+          <span>{{ formatDateTime(t.updated_at) }}</span>
+        </div>
+      </section>
+
+      <div class="actions">
+        <a [routerLink]="['/tasks', t.id, 'edit']" class="btn btn-primary">Edit</a>
+        <button type="button" class="btn btn-danger" (click)="deleteTask()">Delete</button>
+      </div>
+    </div>
+  }
+</div>

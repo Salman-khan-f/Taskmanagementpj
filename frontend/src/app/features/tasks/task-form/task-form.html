@@ -1,0 +1,69 @@
+<div class="page">
+  <header class="page-header">
+    <h1>{{ isEdit() ? 'Edit task' : 'New task' }}</h1>
+    <a routerLink="/tasks" class="btn btn-ghost">Back to list</a>
+  </header>
+
+  @if (error()) {
+    <div class="alert alert-error">{{ error() }}</div>
+  }
+
+  <form class="card form-card" [formGroup]="form" (ngSubmit)="onSubmit()">
+    <label>
+      Title *
+      <input type="text" formControlName="title" />
+      @if (form.controls.title.touched && form.controls.title.invalid) {
+        <span class="field-error">Title is required.</span>
+      }
+    </label>
+
+    <label>
+      Description
+      <textarea formControlName="description" rows="4"></textarea>
+    </label>
+
+    <div class="row">
+      <label>
+        Status
+        <select formControlName="status">
+          <option value="todo">To Do</option>
+          <option value="in_progress">In Progress</option>
+          <option value="done">Done</option>
+        </select>
+      </label>
+
+      <label>
+        Priority
+        <select formControlName="priority">
+          <option value="low">Low</option>
+          <option value="medium">Medium</option>
+          <option value="high">High</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="row">
+      <label>
+        Due date
+        <input type="date" formControlName="due_date" />
+      </label>
+
+      <label>
+        Project
+        <select formControlName="project">
+          <option value="">Inbox (no project)</option>
+          @for (p of projects(); track p.id) {
+            <option [value]="p.id">{{ p.name }}</option>
+          }
+        </select>
+      </label>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary" [disabled]="loading()">
+        {{ loading() ? 'Saving…' : (isEdit() ? 'Update task' : 'Create task') }}
+      </button>
+      <a routerLink="/tasks" class="btn btn-ghost">Cancel</a>
+    </div>
+  </form>
+</div>
